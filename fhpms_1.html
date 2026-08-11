@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FHPMS — Factory HR &amp; Admin Daily Performance Management System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --ink:#1c2430; --ink-soft:#5a6472; --line:#e3e6ea; --bg:#f4f6f8; --card:#ffffff;
+    --accent:#2a5bd7; --accent-soft:#e8eefc;
+    --green:#1a9c56; --green-bg:#e6f7ee;
+    --yellow:#c98500; --yellow-bg:#fff4dd;
+    --red:#d0362c; --red-bg:#fbe7e5;
+    --grey:#8a919b; --grey-bg:#eef0f2;
+    --blue:#2a5bd7; --blue-bg:#e8eefc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .hidden{display:none !important}
+
+  /* ---- Login ---- */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .login-card{background:var(--card);padding:40px 36px;border-radius:12px;box-shadow:0 8px 30px rgba(20,30,50,.08);width:360px;border:1px solid var(--line)}
+  .login-card h1{font-size:20px;margin:0 0 4px}
+  .login-card p{color:var(--ink-soft);font-size:13px;margin:0 0 24px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px}
+  .field input,.field select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+  .btn{background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600}
+  .btn:hover{opacity:.92}
+  .btn-outline{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+  .btn-full{width:100%}
+  .demo-hint{font-size:11px;color:var(--ink-soft);margin-top:14px;line-height:1.5}
+
+  /* ---- Shell ---- */
+  #app{display:flex;min-height:100vh}
+  #sidebar{width:220px;background:#161c27;color:#cfd6e4;padding:18px 12px;flex-shrink:0;border-top:4px solid var(--accent)}
+  #sidebar .logo{color:#fff;font-weight:700;font-size:15px;padding:6px 10px 18px;letter-spacing:.03em}
+  #sidebar .navitem{padding:10px 12px;border-radius:8px;font-size:13px;cursor:pointer;margin-bottom:2px;border-left:3px solid transparent}
+  #sidebar .navitem:hover{background:#232b3a}
+  #sidebar .navitem.active{background:var(--accent);color:#fff;border-left:3px solid #fff}
+  #sidebar .role-badge{margin:18px 10px 4px;font-size:11px;color:#8b93a5;text-transform:uppercase;letter-spacing:.04em}
+  #main{flex:1;padding:24px 28px;min-width:0}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .topbar h2{margin:0;font-size:19px}
+  .topbar .who{font-size:13px;color:var(--ink-soft)}
+  .logout{font-size:12px;color:var(--accent);cursor:pointer;margin-left:14px}
+
+  .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;padding:14px}
+  .card .lbl{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em}
+  .card .val{font-size:24px;font-weight:700;margin-top:4px}
+  .card.g{border-top-color:var(--green)} .card.y{border-top-color:var(--yellow)} .card.r{border-top-color:var(--red)}
+  .card.g .val{color:var(--green)} .card.y .val{color:var(--yellow)} .card.r .val{color:var(--red)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+  .panel h3{margin:0 0 12px;font-size:14px}
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:8px 10px;color:var(--ink-soft);font-weight:600;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase}
+  td{padding:9px 10px;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:none}
+
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+  .pill.g{background:var(--green-bg);color:var(--green)}
+  .pill.y{background:var(--yellow-bg);color:var(--yellow)}
+  .pill.r{background:var(--red-bg);color:var(--red)}
+  .pill.grey{background:var(--grey-bg);color:var(--grey)}
+  .pill.b{background:var(--blue-bg);color:var(--blue)}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+  form.taskform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  form.taskform .full{grid-column:1/-1}
+  form.taskform label{font-size:12px;color:var(--ink-soft);display:block;margin-bottom:4px}
+  form.taskform input,form.taskform select,form.taskform textarea{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:7px;font-size:13px}
+  form.taskform textarea{min-height:50px;resize:vertical}
+  .actions{grid-column:1/-1;display:flex;gap:8px;margin-top:4px}
+
+  .eod-banner{display:flex;justify-content:space-between;align-items:center;background:var(--accent-soft);border:1px solid #c8d8fb;border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:13px}
+  .eod-banner.locked{background:var(--red-bg);border-color:#f3c6c1}
+  .small{font-size:12px;color:var(--ink-soft)}
+  .chartwrap{position:relative;height:220px}
+  .flex{display:flex;gap:8px;align-items:center}
+  .tag{font-size:11px;padding:2px 7px;border-radius:5px;background:var(--grey-bg);color:var(--ink-soft)}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <div class="login-card">
+    <h1>FHPMS</h1>
+    <p>Factory HR &amp; Admin Daily Performance Management System</p>
+    <div class="field">
+      <label>Enrollment No</label>
+      <input id="loginEnroll" placeholder="e.g. 3914">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="loginPass" type="password" placeholder="••••••••">
+    </div>
+    <div class="field">
+      <label>Login as</label>
+      <select id="loginRole">
+        <option value="SuperAdmin">Super Admin (AGM – Human Capital)</option>
+        <option value="Employee" selected>HR &amp; Admin Employee</option>
+      </select>
+    </div>
+    <button class="btn btn-full" onclick="doLogin()">Sign in</button>
+    <div id="loginError" class="small" style="color:var(--red);margin-top:10px;min-height:14px"></div>
+    <div class="flex" style="justify-content:space-between;margin-top:6px">
+      <a href="#" class="small" style="color:var(--accent)" onclick="forgotPassword();return false;">Forgot password?</a>
+      <a href="#" class="small" style="color:var(--accent)" onclick="changePassword();return false;">Change password</a>
+    </div>
+    <div class="demo-hint">Access is restricted: only enrolled HR &amp; Admin employees (added by Super Admin under User management) and the Super Admin account can sign in. Super Admin enrollment: <strong>569538</strong>. Example employee enrollments: <strong>567719</strong>, <strong>564962</strong>. Password is not checked in this prototype.</div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden">
+  <div id="sidebar">
+    <div class="logo">FHPMS</div>
+    <div class="navitem active" data-view="dashboard" onclick="showView('dashboard')">Dashboard</div>
+    <div class="navitem" data-view="daily" onclick="showView('daily')">Daily work</div>
+    <div class="navitem" data-view="tasks" onclick="showView('tasks')">Task assign</div>
+    <div class="navitem" data-view="users" onclick="showView('users')">User management</div>
+    <div class="navitem" data-view="reports" onclick="showView('reports')">Reports</div>
+    <div class="navitem" data-view="audit" onclick="showView('audit')">Audit trail</div>
+    <div class="role-badge" id="roleBadge">role</div>
+  </div>
+
+  <div id="main">
+    <div class="topbar">
+      <h2 id="viewTitle">Dashboard</h2>
+      <div class="who"><span id="whoText"></span><span class="logout" onclick="doLogout()">Sign out</span></div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="view-dashboard">
+      <div class="cards" id="dashCards"></div>
+      <div class="grid2">
+        <div class="panel">
+          <h3>Task status distribution</h3>
+          <div class="chartwrap"><canvas id="statusChart" role="img" aria-label="Task status distribution chart"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Employee ranking (today's score)</h3>
+          <div id="ranking"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DAILY WORK -->
+    <div id="view-daily" class="hidden">
+      <div class="eod-banner" id="eodBanner"></div>
+      <div class="panel">
+        <h3 id="taskFormTitle">Add a task to my work list</h3>
+        <div id="editingNotice" class="small hidden" style="color:var(--accent);margin-top:-6px;margin-bottom:8px">Updating a task assigned by Super Admin — category, description, target and priority are locked; you can update achievement, progress and hours.</div>
+        <form class="taskform" onsubmit="return addTask(event)">
+          <div><label>Task category</label>
+            <select id="tCategory">
+              <option>Attendance</option><option>Recruitment</option><option>Joining</option>
+              <option>Leave</option><option>Payroll</option><option>Overtime</option>
+              <option>Training</option><option>Grievance</option><option>Compliance</option>
+              <option>Administration</option><option>Meeting</option><option>Others</option>
+            </select></div>
+          <div><label>Priority</label>
+            <select id="tPriority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+          <div class="full"><label>Task description</label><textarea id="tDesc" required></textarea></div>
+          <div><label>Target</label><input id="tTarget" required placeholder="e.g. 20 interviews"></div>
+          <div><label>Achievement</label><input id="tAchieve" placeholder="e.g. 18 interviews"></div>
+          <div><label>Progress %</label><input id="tProgress" type="number" min="0" max="100" value="0" oninput="tPreview()"></div>
+          <div><label>Hours worked</label><input id="tHours" type="number" min="0" step="0.5"></div>
+          <div class="full"><label>Status preview</label><div id="tStatusPreview" class="pill grey"><span class="dot"></span>Pending</div></div>
+          <div class="actions">
+            <button type="submit" class="btn" id="addTaskBtn">Save task</button>
+            <button type="button" class="btn btn-outline hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel update</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>My work list</h3>
+        <table>
+          <thead><tr><th>Source</th><th>Category</th><th>Description</th><th>Target</th><th>Target date</th><th>Achievement</th><th>Progress</th><th>Status</th><th>Priority</th><th>Action</th></tr></thead>
+          <tbody id="dailyRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MANAGER TASKS -->
+    <div id="view-tasks" class="hidden">
+      <div class="panel" id="assignPanel" style="border-left:4px solid var(--accent)">
+        <h3 style="color:var(--accent)">Task assign</h3>
+        <p class="small" style="margin-top:-6px">Only Super Admin can assign tasks.</p>
+        <form class="taskform" onsubmit="return assignTask(event)">
+          <div class="full"><label>Assign to</label>
+            <div class="flex" style="margin-bottom:6px">
+              <label class="small"><input type="radio" name="aScope" value="single" checked onchange="toggleAssignScope()"> Individual enrollment</label>
+              <label class="small" style="margin-left:14px"><input type="radio" name="aScope" value="all" onchange="toggleAssignScope()"> All HR &amp; Admin employees</label>
+            </div>
+            <select id="aEmp" required></select></div>
+          <div><label>Priority</label>
+            <select id="aPriority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+          <div class="full"><label>Task / expected output</label><textarea id="aDesc" required></textarea></div>
+          <div><label>Target</label><input id="aTarget" required placeholder="e.g. 20 interviews"></div>
+          <div><label>Target date</label><input id="aTargetDate" type="date" required></div>
+          <div class="actions"><button class="btn" type="submit" style="background:var(--accent)">Assign task</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3 style="color:var(--accent)">Tasks assigned by you</h3>
+        <p class="small" style="margin-top:-6px">These appear directly in each employee's own work list — status updates live as they work on them.</p>
+        <table>
+          <thead><tr><th>Assigned to</th><th>Task</th><th>Target</th><th>Target date</th><th>Priority</th><th>Progress</th><th>Status</th></tr></thead>
+          <tbody id="assignedRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- USER MANAGEMENT (Super Admin only) -->
+    <div id="view-users" class="hidden">
+      <div class="panel">
+        <h3>Add a user</h3>
+        <p class="small" style="margin-top:-6px">Super Admin can add or remove HR &amp; Admin Employee accounts here. Each account only ever sees its own dashboard. Official contact details are used to send notifications (morning reminder, EOD summary, overdue alerts).</p>
+        <form class="taskform" onsubmit="return addUser(event)">
+          <div><label>Enrollment No</label><input id="uEnroll" required></div>
+          <div><label>Full name</label><input id="uName" required></div>
+          <div><label>Role</label>
+            <select id="uRole">
+              <option value="Employee">HR &amp; Admin Employee</option>
+            </select></div>
+          <div><label>Factory</label><input id="uFactory" required placeholder="e.g. ARMCL-1"></div>
+          <div><label>Official contact number</label><input id="uPhone" type="tel" required placeholder="e.g. 01XXXXXXXXX"></div>
+          <div><label>Official email</label><input id="uEmail" type="email" required placeholder="name@akijgroup.com"></div>
+          <div class="actions"><button class="btn" type="submit">Add user</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Users</h3>
+        <table>
+          <thead><tr><th>Enroll</th><th>Name</th><th>Role</th><th>Factory</th><th>Contact No</th><th>Official Email</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="userRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div id="view-reports" class="hidden">
+      <div class="panel">
+        <h3>Daily reporting compliance</h3>
+        <p class="small" style="margin-top:-6px" id="complianceScope"></p>
+        <table>
+          <thead><tr><th>Date</th><th>Employee</th><th>Factory</th><th>Task name</th><th>Target</th><th>Target date</th><th>Completed</th><th>Status</th></tr></thead>
+          <tbody id="complianceRows"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>Export</h3>
+        <div class="flex">
+          <button class="btn btn-outline" onclick="alert('Excel export wired to backend in production build.')">Export Excel</button>
+          <button class="btn btn-outline" onclick="alert('PDF export wired to backend in production build.')">Export PDF</button>
+          <button class="btn btn-outline" onclick="alert('CSV export wired to backend in production build.')">Export CSV</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUDIT -->
+    <div id="view-audit" class="hidden">
+      <div class="panel">
+        <h3>Audit trail</h3>
+        <p class="small" style="margin-top:-6px" id="auditScope"></p>
+        <table>
+          <thead><tr><th>Time</th><th>User</th><th>Event</th><th>Detail</th></tr></thead>
+          <tbody id="auditRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+/* ================= SUPABASE CONFIG ================= */
+/* Fill these in from Supabase Dashboard -> Project Settings -> API.
+   The anon/public key is safe to expose in frontend code — Row Level
+   Security policies (set up by supabase_schema.sql) are what actually
+   enforce privacy, not this key. */
+const SUPABASE_URL = "https://mbtprdiyhgjiwdcibwst.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1idHByZGl5aGdqaXdkY2lid3N0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0MzQ2NDAsImV4cCI6MjEwMjAxMDY0MH0.IWo3djETKkUmVm9GX5T8yITDBb6NkIWwtcXbDXMiYUo";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let session = null;   // { id, enroll, name, role, factory }
+let eodLocked = false;
+let editingTaskId = null;
+let employeesCache = []; // refreshed from DB, used for dropdowns/name lookups
+
+function nowStr(){ return new Date().toLocaleString(); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+
+async function log(evt, detail){
+  if(!session) return;
+  await sb.from('audit_log').insert({ event: evt, detail, user_id: session.id });
+}
+
+function statusFromProgress(p){
+  if(p >= 95) return {label:"Completed", cls:"g"};
+  if(p >= 70) return {label:"In progress", cls:"y"};
+  return {label:"Behind schedule", cls:"r"};
+}
+
+/* ---------------- Login / logout ---------------- */
+function showLoginError(msg){ document.getElementById('loginError').textContent = msg; }
+
+async function doLogin(){
+  const enroll = (document.getElementById('loginEnroll').value || "").trim();
+  const password = document.getElementById('loginPass').value;
+  if(!enroll || !password){ showLoginError("Enter your enrollment number and password."); return; }
+
+  // Step 1: resolve enrollment -> email via the RPC (works before auth)
+  const { data: email, error: rpcErr } = await sb.rpc('enroll_to_email', { p_enroll: enroll });
+  if(rpcErr || !email){
+    showLoginError("This enrollment number is not registered. Only enrolled HR & Admin employees and Super Admin can sign in.");
+    return;
+  }
+
+  // Step 2: sign in with Supabase Auth using that email
+  const { data: authData, error: authErr } = await sb.auth.signInWithPassword({ email, password });
+  if(authErr){
+    showLoginError(authErr.message === "Invalid login credentials" ? "Incorrect password." : authErr.message);
+    return;
+  }
+
+  // Step 3: load the matching profile row (role, factory, etc.)
+  const { data: profile, error: profErr } = await sb.from('users').select('*').eq('id', authData.user.id).single();
+  if(profErr || !profile){
+    showLoginError("Signed in, but no profile record found — contact Super Admin.");
+    await sb.auth.signOut();
+    return;
+  }
+
+  session = { id: profile.id, enroll: profile.enroll, name: profile.name, role: profile.role, factory: profile.factory };
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('roleBadge').textContent = profile.role.replace(/([A-Z])/g,' $1').trim();
+  document.getElementById('whoText').textContent = "Enroll #" + profile.enroll + " · " + profile.role;
+
+  document.querySelectorAll('#sidebar .navitem[data-view="tasks"]').forEach(el=>{ el.style.display = (profile.role==="SuperAdmin") ? "block" : "none"; });
+  document.querySelectorAll('#sidebar .navitem[data-view="users"]').forEach(el=>{ el.style.display = (profile.role==="SuperAdmin") ? "block" : "none"; });
+  document.getElementById('assignPanel').style.display = (profile.role==="SuperAdmin") ? "block" : "none";
+
+  await log("Login", "Signed in as " + profile.role);
+  showView('dashboard');
+  checkEodLock();
+  await renderAll();
+}
+
+async function doLogout(){
+  await log("Logout", "Signed out");
+  await sb.auth.signOut();
+  session = null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login').classList.remove('hidden');
+}
+
+async function lookupOfficialEmail(){
+  const enroll = (document.getElementById('loginEnroll').value || "").trim();
+  if(!enroll) return null;
+  const { data: email } = await sb.rpc('enroll_to_email', { p_enroll: enroll });
+  return email || null;
+}
+async function forgotPassword(){
+  const email = await lookupOfficialEmail();
+  if(!email){ showLoginError("Enter your enrollment number above first, so we know which official email to send the reset link to."); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email);
+  if(error){ alert("Could not send reset email: " + error.message); return; }
+  alert("A password reset link has been sent to your official email: " + email);
+}
+async function changePassword(){
+  const email = await lookupOfficialEmail();
+  if(!email){ showLoginError("Enter your enrollment number above first, so we know which official email to use for verification."); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email);
+  if(error){ alert("Could not send verification email: " + error.message); return; }
+  alert("A change-password verification link has been sent to your official email: " + email);
+}
+
+/* ---------------- Navigation ---------------- */
+async function showView(v){
+  if(v==='tasks' && session.role!=='SuperAdmin'){ v='dashboard'; }
+  if(v==='users' && session.role!=='SuperAdmin'){ v='dashboard'; }
+  document.querySelectorAll('[id^="view-"]').forEach(el=>el.classList.add('hidden'));
+  document.getElementById('view-'+v).classList.remove('hidden');
+  document.querySelectorAll('.navitem').forEach(el=>el.classList.remove('active'));
+  const nav = document.querySelector('.navitem[data-view="'+v+'"]');
+  if(nav) nav.classList.add('active');
+  const titles = {dashboard:"Dashboard", daily:"Daily work", tasks:"Task assign", users:"User management", reports:"Reports", audit:"Audit trail"};
+  document.getElementById('viewTitle').textContent = titles[v];
+  if(v==='dashboard') await renderDashboard();
+  if(v==='users') await renderUsers();
+  if(v==='reports') await renderReports();
+  if(v==='audit') await renderAudit();
+  if(v==='daily') await renderDaily();
+  if(v==='tasks') await renderAssigned();
+}
+
+/* ---------------- EOD lock logic (frontend simulation, same as prototype) ---------------- */
+function checkEodLock(){
+  const now = new Date();
+  const lockTime = new Date(); lockTime.setHours(18,30,0,0);
+  eodLocked = now >= lockTime;
+  const banner = document.getElementById('eodBanner');
+  if(!banner) return;
+  if(eodLocked){
+    banner.className = "eod-banner locked";
+    banner.innerHTML = "<div><strong>Report locked.</strong> EOD submission window closed at 6:30 PM.</div>" +
+      "<button class='btn btn-outline' onclick='requestReopen()'>Request reopen</button>";
+  } else {
+    banner.className = "eod-banner";
+    banner.innerHTML = "<div>EOD report is <strong>open</strong> — auto-locks today at 6:30 PM.</div><div class='small'>Progress updates are saved as you go.</div>";
+  }
+  document.getElementById('addTaskBtn').disabled = eodLocked;
+}
+function requestReopen(){
+  const reason = prompt("Justification for reopening today's locked report:");
+  if(!reason) return;
+  log("Reopen request", "Reason: " + reason + " (pending manager approval)");
+  alert("Reopen request submitted to Super Admin for approval.");
+}
+
+/* ---------------- Daily work ---------------- */
+function tPreview(){
+  const p = Number(document.getElementById('tProgress').value || 0);
+  const s = statusFromProgress(p);
+  const el = document.getElementById('tStatusPreview');
+  el.className = "pill " + s.cls;
+  el.innerHTML = "<span class='dot'></span>" + s.label;
+}
+
+async function addTask(e){
+  e.preventDefault();
+  if(eodLocked){ alert("Today's report is locked. Submit a reopen request first."); return false; }
+  const p = Number(document.getElementById('tProgress').value || 0);
+  const s = statusFromProgress(p);
+
+  if(editingTaskId){
+    const patch = {
+      achievement: document.getElementById('tAchieve').value,
+      progress: p,
+      hours: Number(document.getElementById('tHours').value || 0),
+      status_label: s.label,
+      status_color: s.cls
+    };
+    const { data: existing } = await sb.from('tasks').select('source').eq('id', editingTaskId).single();
+    if(existing && existing.source !== 'assigned'){
+      patch.category = document.getElementById('tCategory').value;
+      patch.description = document.getElementById('tDesc').value;
+      patch.target = document.getElementById('tTarget').value;
+      patch.priority = document.getElementById('tPriority').value;
+    }
+    const { error } = await sb.from('tasks').update(patch).eq('id', editingTaskId);
+    if(error){ alert("Update failed: " + error.message); return false; }
+    await log("Task update", patch.description || "progress update");
+    cancelEdit();
+    await renderDaily(); await renderDashboard(); if(session.role==='SuperAdmin') await renderAssigned();
+    return false;
+  }
+
+  const row = {
+    category: document.getElementById('tCategory').value,
+    description: document.getElementById('tDesc').value,
+    target: document.getElementById('tTarget').value,
+    target_date: null,
+    achievement: document.getElementById('tAchieve').value,
+    progress: p,
+    hours: Number(document.getElementById('tHours').value || 0),
+    priority: document.getElementById('tPriority').value,
+    status_label: s.label,
+    status_color: s.cls,
+    source: 'self',
+    owner_id: session.id
+  };
+  const { error } = await sb.from('tasks').insert(row);
+  if(error){ alert("Could not save task: " + error.message); return false; }
+  await log("Task added", row.category + " — " + row.description.slice(0,40));
+  e.target.reset();
+  document.getElementById('tProgress').value = 0;
+  tPreview();
+  await renderDaily();
+  await renderDashboard();
+  return false;
+}
+
+async function editTask(id){
+  const { data: t, error } = await sb.from('tasks').select('*').eq('id', id).single();
+  if(error || !t) return;
+  editingTaskId = id;
+  document.getElementById('tCategory').value = t.category;
+  document.getElementById('tDesc').value = t.description;
+  document.getElementById('tTarget').value = t.target;
+  document.getElementById('tAchieve').value = t.achievement || '';
+  document.getElementById('tProgress').value = t.progress;
+  document.getElementById('tHours').value = t.hours;
+  document.getElementById('tPriority').value = t.priority;
+  tPreview();
+  const locked = t.source === 'assigned';
+  ['tCategory','tDesc','tTarget','tPriority'].forEach(id2=>{ document.getElementById(id2).disabled = locked; });
+  document.getElementById('editingNotice').classList.toggle('hidden', !locked);
+  document.getElementById('taskFormTitle').textContent = "Update task";
+  document.getElementById('addTaskBtn').textContent = "Save update";
+  document.getElementById('cancelEditBtn').classList.remove('hidden');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function cancelEdit(){
+  editingTaskId = null;
+  ['tCategory','tDesc','tTarget','tPriority'].forEach(id2=>{ document.getElementById(id2).disabled = false; });
+  document.getElementById('editingNotice').classList.add('hidden');
+  document.getElementById('taskFormTitle').textContent = "Add a task to my work list";
+  document.getElementById('addTaskBtn').textContent = "Save task";
+  document.getElementById('cancelEditBtn').classList.add('hidden');
+  document.getElementById('tCategory').selectedIndex = 0;
+  document.getElementById('tDesc').value = "";
+  document.getElementById('tTarget').value = "";
+  document.getElementById('tAchieve').value = "";
+  document.getElementById('tProgress').value = 0;
+  document.getElementById('tHours').value = "";
+  tPreview();
+}
+
+async function renderDaily(){
+  const rows = document.getElementById('dailyRows');
+  if(!rows) return;
+  const { data: mine, error } = await sb.from('tasks').select('*').eq('owner_id', session.id).order('created_at', { ascending:false });
+  if(error){ rows.innerHTML = "<tr><td colspan='10' class='small'>Could not load tasks: "+error.message+"</td></tr>"; return; }
+  rows.innerHTML = (mine||[]).map(t=>
+    "<tr><td>"+(t.source==='assigned' ? "<span class='pill b'><span class='dot'></span>Super Admin</span>" : "<span class='tag'>Self</span>")+"</td>"+
+    "<td>"+t.category+"</td><td>"+t.description+"</td><td>"+t.target+"</td><td>"+(t.target_date||'—')+"</td><td>"+(t.achievement||'—')+"</td>"+
+    "<td>"+t.progress+"%</td><td><span class='pill "+t.status_color+"'><span class='dot'></span>"+t.status_label+"</span></td>"+
+    "<td><span class='tag'>"+t.priority+"</span></td>"+
+    "<td><button class='btn btn-outline' style='padding:4px 10px;font-size:12px' onclick='editTask(\""+t.id+"\")'>Update</button></td></tr>"
+  ).join('') || "<tr><td colspan='10' class='small'>No tasks yet — add one above, or wait for one assigned by Super Admin.</td></tr>";
+}
+
+/* ---------------- Task assign (Super Admin only) ---------------- */
+function toggleAssignScope(){
+  const scope = document.querySelector('input[name="aScope"]:checked').value;
+  const sel = document.getElementById('aEmp');
+  sel.required = (scope === 'single');
+  sel.disabled = (scope === 'all');
+}
+
+async function populateAssigneeOptions(){
+  const sel = document.getElementById('aEmp');
+  if(!sel) return;
+  const { data, error } = await sb.from('users').select('id,enroll,name,factory').eq('role','Employee').eq('status','Active');
+  employeesCache = data || [];
+  sel.innerHTML = employeesCache.map(u=>
+    "<option value='"+u.id+"'>#"+u.enroll+" — "+u.name+" ("+u.factory+")</option>"
+  ).join('') || "<option value=''>No employees yet — add one in User management</option>";
+}
+
+async function assignTask(e){
+  e.preventDefault();
+  if(session.role!=='SuperAdmin'){ alert("Only Super Admin can assign tasks."); return false; }
+  const scope = document.querySelector('input[name="aScope"]:checked').value;
+  let targets = [];
+  if(scope === 'all'){
+    const { data } = await sb.from('users').select('id,enroll,name').eq('role','Employee').eq('status','Active');
+    targets = data || [];
+    if(!targets.length){ alert("No HR & Admin employees exist yet."); return false; }
+  } else {
+    const empId = document.getElementById('aEmp').value;
+    const emp = employeesCache.find(u=>u.id===empId);
+    if(!emp){ alert("Choose a valid employee to assign to."); return false; }
+    targets = [emp];
+  }
+
+  const desc = document.getElementById('aDesc').value;
+  const target = document.getElementById('aTarget').value;
+  const targetDate = document.getElementById('aTargetDate').value || null;
+  const priority = document.getElementById('aPriority').value;
+
+  const rows = targets.map(emp => ({
+    category: "Special assignment",
+    description: desc,
+    target,
+    target_date: targetDate,
+    progress: 0,
+    hours: 0,
+    priority,
+    status_label: "Pending",
+    status_color: "grey",
+    source: "assigned",
+    owner_id: emp.id,
+    assigned_by: session.id
+  }));
+
+  const { error } = await sb.from('tasks').insert(rows);
+  if(error){ alert("Could not assign task: " + error.message); return false; }
+
+  await log(scope==='all' ? "Task assigned to all" : "Task assigned",
+    desc.slice(0,40) + " → " + (scope==='all' ? targets.length + " employees" : "#" + targets[0].enroll));
+
+  e.target.reset();
+  toggleAssignScope();
+  await renderAssigned();
+  await renderDaily();
+  await renderDashboard();
+  return false;
+}
+
+async function renderAssigned(){
+  const rows = document.getElementById('assignedRows');
+  if(!rows) return;
+  const prColor = {High:"r", Medium:"y", Low:"g"};
+  const { data, error } = await sb.from('tasks').select('*, owner:owner_id(enroll,name)').eq('assigned_by', session.id).order('created_at', { ascending:false });
+  if(error){ rows.innerHTML = "<tr><td colspan='7' class='small'>Could not load: "+error.message+"</td></tr>"; return; }
+  rows.innerHTML = (data||[]).map(t=>
+    "<tr><td>"+(t.owner?.name||'—')+" <span class='small'>#"+(t.owner?.enroll||'')+"</span></td><td>"+t.description+"</td><td>"+t.target+"</td>"+
+    "<td>"+(t.target_date||'—')+"</td>"+
+    "<td><span class='pill "+(prColor[t.priority]||'grey')+"'><span class='dot'></span>"+t.priority+"</span></td>"+
+    "<td>"+t.progress+"%</td>"+
+    "<td><span class='pill "+t.status_color+"'><span class='dot'></span>"+t.status_label+"</span></td></tr>"
+  ).join('') || "<tr><td colspan='7' class='small'>No tasks assigned yet.</td></tr>";
+}
+
+/* ---------------- User management (Super Admin only) ---------------- */
+async function addUser(e){
+  e.preventDefault();
+  if(session.role!=='SuperAdmin'){ alert("Only Super Admin can add users."); return false; }
+
+  const payload = {
+    enroll: document.getElementById('uEnroll').value,
+    name: document.getElementById('uName').value,
+    factory: document.getElementById('uFactory').value,
+    phone: document.getElementById('uPhone').value,
+    email: document.getElementById('uEmail').value
+  };
+
+  const { data: { session: authSession } } = await sb.auth.getSession();
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = "Adding…";
+
+  try{
+    const res = await fetch(SUPABASE_URL + "/functions/v1/create-employee", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + authSession.access_token
+      },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    if(!res.ok){ alert("Could not add user: " + (result.error || "unknown error")); return false; }
+
+    alert("User #"+result.enroll+" created.\n\nTemporary password: "+result.tempPassword+
+      "\n\nShare this with them securely — they should change it via 'Forgot password' on first login.");
+    e.target.reset();
+    await renderUsers();
+    await populateAssigneeOptions();
+  } catch(err){
+    alert("Could not reach the create-employee function: " + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "Add user";
+  }
+  return false;
+}
+async function removeUser(id, name){
+  if(session.role!=='SuperAdmin'){ alert("Only Super Admin can remove users."); return; }
+  if(!confirm("Remove " + name + "? This revokes their access immediately.")) return;
+  const { error } = await sb.from('users').update({ status: 'Inactive' }).eq('id', id);
+  if(error){ alert("Could not remove user: " + error.message); return; }
+  await log("User removed", name + " (#" + id + ")");
+  await renderUsers();
+  await populateAssigneeOptions();
+}
+async function renderUsers(){
+  const rows = document.getElementById('userRows');
+  if(!rows) return;
+  const { data, error } = await sb.from('users').select('*').eq('role','Employee').order('name');
+  if(error){ rows.innerHTML = "<tr><td colspan='8' class='small'>Could not load: "+error.message+"</td></tr>"; return; }
+  rows.innerHTML = (data||[]).map(u=>
+    "<tr><td>"+u.enroll+"</td><td>"+u.name+"</td><td><span class='tag'>HR & Admin Employee</span></td><td>"+u.factory+"</td>"+
+    "<td>"+(u.phone||'—')+"</td><td>"+(u.email||'—')+"</td>"+
+    "<td><span class='pill "+(u.status==='Active'?'g':'grey')+"'><span class='dot'></span>"+u.status+"</span></td>"+
+    "<td><button class='btn btn-outline' style='padding:4px 10px;font-size:12px' onclick=\"removeUser('"+u.id+"','"+u.name.replace(/'/g,"")+"')\">Remove</button></td></tr>"
+  ).join('') || "<tr><td colspan='8' class='small'>No users yet.</td></tr>";
+}
+
+/* ---------------- Dashboard ---------------- */
+let chartRef = null;
+async function renderDashboard(){
+  let scope;
+  if(session.role==='SuperAdmin'){
+    const { data } = await sb.from('tasks').select('*');
+    scope = data || [];
+  } else {
+    const { data } = await sb.from('tasks').select('*').eq('owner_id', session.id);
+    scope = data || [];
+  }
+
+  const g = scope.filter(t=>t.status_color==='g').length;
+  const y = scope.filter(t=>t.status_color==='y').length;
+  const r = scope.filter(t=>t.status_color==='r').length;
+  const total = scope.length;
+  const score = total ? Math.round(scope.reduce((s,t)=>s+t.progress,0)/total) : 0;
+
+  const cardTitle = session.role==='SuperAdmin' ? "Assigned today (all)" : "Assigned today";
+  document.getElementById('dashCards').innerHTML = [
+    [cardTitle, total, ""], ["Completed", g, "g"], ["In progress", y, "y"], ["Behind schedule", r, "r"], ["Performance score", score+"%", ""]
+  ].map(c=>"<div class='card "+c[2]+"'><div class='lbl'>"+c[0]+"</div><div class='val'>"+c[1]+"</div></div>").join('');
+
+  const ctx = document.getElementById('statusChart');
+  if(ctx){
+    if(chartRef) chartRef.destroy();
+    chartRef = new Chart(ctx, {
+      type:'doughnut',
+      data:{ labels:['Completed','In progress','Behind schedule','Pending'],
+        datasets:[{ data:[g,y,r, Math.max(0,3-total)], backgroundColor:['#1a9c56','#c98500','#d0362c','#c9cfd8'] }]},
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}} }
+    });
+  }
+
+  const rankingPanel = document.getElementById('ranking').closest('.panel');
+  if(session.role==='SuperAdmin'){
+    rankingPanel.style.display='block';
+    const { data: emps } = await sb.from('users').select('id,name,factory').eq('role','Employee').eq('status','Active');
+    const scores = await Promise.all((emps||[]).map(async u=>{
+      const own = scope.filter(t=>t.owner_id===u.id);
+      const s = own.length ? Math.round(own.reduce((sum,t)=>sum+t.progress,0)/own.length) : 0;
+      return { name:u.name, factory:u.factory, score:s };
+    }));
+    document.getElementById('ranking').innerHTML = scores.sort((a,b)=>b.score-a.score).map((e,i)=>
+      "<div style='display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px'>"+
+      "<span>"+(i+1)+". "+e.name+" <span class='small'>("+e.factory+")</span></span><strong>"+e.score+"%</strong></div>"
+    ).join('') || "<div class='small'>No submissions yet.</div>";
+  } else {
+    rankingPanel.style.display='none';
+  }
+}
+
+/* ---------------- Reports ---------------- */
+async function renderReports(){
+  const rows = document.getElementById('complianceRows');
+  if(!rows) return;
+  const scopeNote = document.getElementById('complianceScope');
+  if(scopeNote){
+    scopeNote.textContent = session.role === 'SuperAdmin'
+      ? "Showing daily reporting activity for all HR & Admin employees."
+      : "Showing your own daily reporting activity only.";
+  }
+
+  let q = sb.from('tasks').select('*, owner:owner_id(enroll,name,factory)').order('updated_at', { ascending:false });
+  if(session.role !== 'SuperAdmin') q = q.eq('owner_id', session.id);
+  const { data, error } = await q;
+  if(error){ rows.innerHTML = "<tr><td colspan='8' class='small'>Could not load: "+error.message+"</td></tr>"; return; }
+
+  rows.innerHTML = (data||[]).map(t=>{
+    const datePart = (t.updated_at || t.created_at || '').slice(0,10);
+    return "<tr><td>"+datePart+"</td><td>"+(t.owner?.name||'—')+" <span class='small'>#"+(t.owner?.enroll||'')+"</span></td><td>"+(t.owner?.factory||'—')+"</td>"+
+      "<td>"+t.description+"</td><td>"+t.target+"</td><td>"+(t.target_date||'—')+"</td><td>"+(t.achievement||'—')+" <span class='small'>("+t.progress+"%)</span></td>"+
+      "<td><span class='pill "+t.status_color+"'><span class='dot'></span>"+t.status_label+"</span></td></tr>";
+  }).join('') || "<tr><td colspan='8' class='small'>No daily updates recorded yet.</td></tr>";
+}
+
+/* ---------------- Audit ---------------- */
+async function renderAudit(){
+  const rows = document.getElementById('auditRows');
+  if(!rows) return;
+  const note = document.getElementById('auditScope');
+  if(note){
+    note.textContent = session.role === 'SuperAdmin' ? "Showing activity for all users." : "Showing your own activity only.";
+  }
+  let q = sb.from('audit_log').select('*, user:user_id(enroll,name)').order('created_at', { ascending:false }).limit(500);
+  if(session.role !== 'SuperAdmin') q = q.eq('user_id', session.id);
+  const { data, error } = await q;
+  if(error){ rows.innerHTML = "<tr><td colspan='4' class='small'>Could not load: "+error.message+"</td></tr>"; return; }
+  rows.innerHTML = (data||[]).map(a=>
+    "<tr><td class='small'>"+new Date(a.created_at).toLocaleString()+"</td><td>"+(a.user?.name||'—')+"</td><td>"+a.event+"</td><td class='small'>"+(a.detail||'')+"</td></tr>"
+  ).join('') || "<tr><td colspan='4' class='small'>No activity yet.</td></tr>";
+}
+
+async function renderAll(){
+  await renderDaily();
+  if(session.role==='SuperAdmin'){ await renderAssigned(); await renderUsers(); }
+  await renderDashboard();
+  await populateAssigneeOptions();
+}
+
+tPreview();
+setInterval(()=>{ if(session) checkEodLock(); }, 30000);
+</script>
+
+</body>
+</html>
